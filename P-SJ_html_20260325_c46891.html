@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>FOB报价工具 | 智能成本测算与记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 32px 24px;
+            color: #1e293b;
+        }
+
+        /* 主容器卡片布局 */
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        /* 通用卡片样式 */
+        .card {
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            transition: all 0.2s ease;
+            overflow: hidden;
+            backdrop-filter: blur(0px);
+            border: 1px solid rgba(226, 232, 240, 0.6);
+        }
+
+        .card-header {
+            padding: 20px 28px 12px 28px;
+            border-bottom: 1px solid #eef2f6;
+            background: #fefefe;
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            background: linear-gradient(135deg, #1e3c72, #2b4c7c);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-block;
+        }
+
+        .card-header p {
+            font-size: 0.85rem;
+            color: #5b6e8c;
+            margin-top: 6px;
+        }
+
+        .card-content {
+            padding: 24px 28px 28px 28px;
+        }
+
+        /* 表单分组 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 16px;
+        }
+
+        .form-field {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #334155;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .currency-symbol {
+            position: absolute;
+            left: 14px;
+            font-weight: 500;
+            color: #5b6e8c;
+            pointer-events: none;
+            font-size: 0.9rem;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 12px 12px 28px;
+            font-size: 0.95rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            background: #ffffff;
+            transition: all 0.2s;
+            font-family: inherit;
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+
+        input[readonly] {
+            background-color: #f8fafc;
+            border-color: #e2edf2;
+            color: #1e293b;
+            font-weight: 500;
+        }
+
+        /* 细分费用网格 */
+        .subcost-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            background: #fafcff;
+            padding: 16px 18px;
+            border-radius: 24px;
+            border: 1px solid #ecf3f9;
+            margin: 8px 0 4px 0;
+        }
+
+        .subcost-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .subcost-item label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        .subcost-item input {
+            padding: 10px 10px 10px 28px;
+            border-radius: 16px;
+        }
+
+        .total-display {
+            background: #f1f5f9;
+            border-radius: 20px;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin: 16px 0 12px 0;
+        }
+
+        .total-display span:first-child {
+            font-weight: 600;
+            color: #0f3b5c;
+        }
+
+        .total-display .total-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #0c4a6e;
+        }
+
+        /* 利润率调节器 */
+        .profit-section {
+            background: #f8fafd;
+            border-radius: 24px;
+            padding: 16px 20px;
+            margin: 24px 0 20px 0;
+        }
+
+        .profit-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .profit-label {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .rate-buttons {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 60px;
+            border: 1px solid #e2edf2;
+        }
+
+        .rate-btn {
+            background: #f1f5f9;
+            border: none;
+            font-size: 1.4rem;
+            font-weight: 600;
+            width: 40px;
+            height: 40px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #1e40af;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rate-btn:hover {
+            background: #e0e7ff;
+            transform: scale(0.96);
+        }
+
+        .rate-btn:active {
+            background: #cbd5e1;
+        }
+
+        .profit-percent {
+            font-size: 1.7rem;
+            font-weight: 700;
+            font-family: monospace;
+            min-width: 80px;
+            text-align: center;
+            color: #0f3b5c;
+        }
+
+        .profit-percent small {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        /* 预览报价卡片 */
+        .preview-card {
+            background: linear-gradient(120deg, #f0f9ff, #e9f2fa);
+            border-radius: 24px;
+            padding: 16px 20px;
+            margin: 20px 0 24px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .preview-label {
+            font-weight: 600;
+            color: #2c5a7a;
+        }
+
+        .preview-price {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #0b3b5f;
+            letter-spacing: -0.02em;
+        }
+
+        .btn-primary {
+            background: #1e4b6e;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            box-shadow: 0 4px 6px -2px rgba(0,0,0,0.05);
+        }
+
+        .btn-primary:hover {
+            background: #0f3b5a;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 20px -12px rgba(0,0,0,0.2);
+        }
+
+        .btn-secondary {
+            background: #eef2ff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #1e4b6e;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .record-list {
+            max-height: 540px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .record-item {
+            background: #ffffff;
+            border: 1px solid #ecf3f9;
+            border-radius: 20px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        .record-item:hover {
+            background: #fefefe;
+            border-color: #cbdde9;
+            box-shadow: 0 6px 12px -8px rgba(0,0,0,0.1);
+        }
+
+        .record-time {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #5b6e8c;
+            margin-bottom: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        .record-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .record-fob {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #1e4b6e;
+        }
+
+        .record-profit {
+            background: #eef2ff;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #1e3a8a;
+        }
+
+        .record-detail {
+            font-size: 0.7rem;
+            color: #5c6f87;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            border-top: 1px dashed #eef2f6;
+            padding-top: 8px;
+            margin-top: 6px;
+        }
+
+        .delete-record {
+            background: transparent;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            color: #94a3b8;
+            transition: 0.2s;
+            float: right;
+            margin-top: -4px;
+        }
+
+        .delete-record:hover {
+            color: #dc2626;
+        }
+
+        .empty-records {
+            text-align: center;
+            padding: 48px 20px;
+            color: #8ba0bc;
+            font-size: 0.85rem;
+        }
+
+        hr {
+            margin: 12px 0;
+            border: none;
+            border-top: 1px solid #eef2f8;
+        }
+
+        @media (max-width: 780px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+            body {
+                padding: 20px 16px;
+            }
+            .profit-percent {
+                font-size: 1.3rem;
+            }
+            .preview-price {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- 左侧：参数输入区域 -->
+    <div class="card">
+        <div class="card-header">
+            <h2>📦 FOB报价参数</h2>
+            <p>输入货物成本及国内细分费用，调整利润率（≥15%）</p>
+        </div>
+        <div class="card-content">
+            <!-- 货物总成本 -->
+            <div class="form-group">
+                <label>🏭 货物总成本 (CNY)</label>
+                <div class="input-wrapper">
+                    <span class="currency-symbol">¥</span>
+                    <input type="number" id="goodsCost" value="12800.00" step="100" min="0">
+                </div>
+            </div>
+
+            <!-- 国内费用细分 -->
+            <label>🚚 国内费用明细 (可逐项填写)</label>
+            <div class="subcost-grid">
+                <div class="subcost-item">
+                    <label>国内运输费</label>
+                    <div class="input-wrapper"><span class="currency-symbol">¥</span><input type="number" id="transportFee" value="850.00" step="50" min="0"></div>
+                </div>
+                <div class="subcost-item">
+                    <label>港口操作费</label>
+                    <div class="input-wrapper"><span class="currency-symbol">¥</span><input type="number" id="portFee" value="1200.00" step="50" min="0"></div>
+                </div>
+                <div class="subcost-item">
+                    <label>报关费</label>
+                    <div class="input-wrapper"><span class="currency-symbol">¥</span><input type="number" id="customsFee" value="350.00" step="20" min="0"></div>
+                </div>
+                <div class="subcost-item">
+                    <label>文件/订舱费</label>
+                    <div class="input-wrapper"><span class="currency-symbol">¥</span><input type="number" id="docFee" value="280.00" step="20" min="0"></div>
+                </div>
+                <div class="subcost-item">
+                    <label>其他杂费</label>
+                    <div class="input-wrapper"><span class="currency-symbol">¥</span><input type="number" id="otherFee" value="320.00" step="30" min="0"></div>
+                </div>
+            </div>
+            
+            <!-- 国内费用总计 -->
+            <div class="total-display">
+                <span>📋 国内费用合计</span>
+                <span class="total-value" id="domesticTotal">¥ 0.00</span>
+            </div>
+
+            <!-- 利润率调节 (不低于15%，点击±1%) -->
+            <div class="profit-section">
+                <div class="profit-control">
+                    <span class="profit-label">📈 目标利润率</span>
+                    <div class="rate-buttons">
+                        <button class="rate-btn" id="profitMinusBtn">–</button>
+                        <div class="profit-percent" id="profitRateDisplay">15<small>%</small></div>
+                        <button class="rate-btn" id="profitPlusBtn">+</button>
+                    </div>
+                    <span style="font-size:0.7rem; color:#4b6b8f;">最低15% · 单击增减1%</span>
+                </div>
+            </div>
+
+            <!-- 实时预览FOB报价 -->
+            <div class="preview-card">
+                <span class="preview-label">💰 当前FOB报价预览</span>
+                <span class="preview-price" id="previewFOB">¥ 0.00</span>
+            </div>
+
+            <!-- 报价记录按钮 -->
+            <button class="btn-primary" id="quoteRecordBtn">📝 记录本次报价</button>
+            <div style="margin-top: 12px; font-size:0.7rem; text-align:center; color:#6b7f9a;">
+                每次点击将保存当前成本、利润率及报价快照
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：报价记录面板 -->
+    <div class="card">
+        <div class="card-header">
+            <div class="record-header">
+                <h2>🕘 报价记录</h2>
+                <button class="btn-secondary" id="clearAllRecordsBtn">清除全部记录</button>
+            </div>
+            <p>自动记录时间与报价详情，便于追溯</p>
+        </div>
+        <div class="card-content">
+            <div id="recordsContainer" class="record-list">
+                <div class="empty-records">暂无报价记录，点击左侧「记录本次报价」生成</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- DOM 元素绑定 ----------
+    // 成本与费用输入
+    const goodsCostInput = document.getElementById('goodsCost');
+    const transportInput = document.getElementById('transportFee');
+    const portInput = document.getElementById('portFee');
+    const customsInput = document.getElementById('customsFee');
+    const docInput = document.getElementById('docFee');
+    const otherInput = document.getElementById('otherFee');
+    const domesticTotalSpan = document.getElementById('domesticTotal');
+    const previewFOBSpan = document.getElementById('previewFOB');
+    
+    // 利润率相关
+    const profitRateDisplay = document.getElementById('profitRateDisplay');
+    const profitPlusBtn = document.getElementById('profitPlusBtn');
+    const profitMinusBtn = document.getElementById('profitMinusBtn');
+    
+    // 按钮
+    const quoteRecordBtn = document.getElementById('quoteRecordBtn');
+    const clearAllBtn = document.getElementById('clearAllRecordsBtn');
+    const recordsContainer = document.getElementById('recordsContainer');
+    
+    // ---------- 全局数据 ----------
+    let currentProfitRate = 15;     // 百分比整数 不低于15，上限99
+    let quotationRecords = [];      // 存储每条记录 { id, timestamp, fobPrice, profitRate, totalCost, goodsCost, domesticTotal }
+    
+    // 辅助函数：获取国内费用总和 (基于所有细分)
+    function getDomesticTotal() {
+        const transport = parseFloat(transportInput.value) || 0;
+        const port = parseFloat(portInput.value) || 0;
+        const customs = parseFloat(customsInput.value) || 0;
+        const doc = parseFloat(docInput.value) || 0;
+        const other = parseFloat(otherInput.value) || 0;
+        return transport + port + customs + doc + other;
+    }
+    
+    // 更新国内费用总计显示
+    function updateDomesticTotalDisplay() {
+        const total = getDomesticTotal();
+        domesticTotalSpan.innerText = `¥ ${total.toFixed(2)}`;
+        return total;
+    }
+    
+    // 获取总成本 (货物成本 + 国内费用合计)
+    function getTotalCost() {
+        const goods = parseFloat(goodsCostInput.value) || 0;
+        const domestic = getDomesticTotal();
+        return goods + domestic;
+    }
+    
+    // 计算FOB价格 (公式: FOB = 总成本 / (1 - 利润率) )
+    function calculateFOB(profitPercent) {
+        let totalCost = getTotalCost();
+        if (totalCost < 0) totalCost = 0;
+        const profitDecimal = profitPercent / 100;
+        if (profitDecimal >= 1) return Infinity;   // 利润率>=100%无效
+        if (profitDecimal <= 0) return totalCost;   // 理论保护
+        const fob = totalCost / (1 - profitDecimal);
+        return fob;
+    }
+    
+    // 刷新预览报价及界面所有动态数据
+    function refreshPreview() {
+        const domestic = updateDomesticTotalDisplay();
+        const totalCost = getTotalCost();
+        const fob = calculateFOB(currentProfitRate);
+        if (isFinite(fob) && fob > 0) {
+            previewFOBSpan.innerText = `¥ ${fob.toFixed(2)}`;
+        } else {
+            previewFOBSpan.innerText = `¥ 无效 (利润率过高)`;
+        }
+        // 利润率显示更新
+        profitRateDisplay.innerHTML = `${currentProfitRate}<small>%</small>`;
+        // 边界样式提醒
+        if (currentProfitRate >= 99) {
+            profitPlusBtn.disabled = true;
+        } else {
+            profitPlusBtn.disabled = false;
+        }
+        if (currentProfitRate <= 15) {
+            profitMinusBtn.disabled = true;
+        } else {
+            profitMinusBtn.disabled = false;
+        }
+    }
+    
+    // 改变利润率 (delta: +1 或 -1)
+    function adjustProfitRate(delta) {
+        let newRate = currentProfitRate + delta;
+        if (newRate < 15) newRate = 15;
+        if (newRate > 99) newRate = 99;   // 避免除零及离谱报价
+        if (newRate !== currentProfitRate) {
+            currentProfitRate = newRate;
+            refreshPreview();
+        }
+    }
+    
+    // 格式化当前时间 YYYY-MM-DD HH:MM:SS
+    function getFormattedTime() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+    }
+    
+    // 记录当前报价 (核心功能)
+    function recordCurrentQuote() {
+        // 获取当前各项实际值
+        const goodsCost = parseFloat(goodsCostInput.value) || 0;
+        const domesticTotal = getDomesticTotal();
+        const totalCost = goodsCost + domesticTotal;
+        
+        // 校验成本不能为负且有效
+        if (totalCost <= 0) {
+            alert("⚠️ 总成本必须大于0，请填写货物成本或国内费用");
+            return false;
+        }
+        
+        // 再次检查利润率是否合法
+        if (currentProfitRate >= 100) {
+            alert("利润率异常，无法计算报价 (利润率需小于100%)");
+            return false;
+        }
+        
+        const fob = calculateFOB(currentProfitRate);
+        if (!isFinite(fob) || fob <= 0) {
+            alert("报价计算无效，请检查成本与利润率 (利润率不宜≥100%)");
+            return false;
+        }
+        
+        // 构建记录对象
+        const record = {
+            id: Date.now() + Math.random() * 10000,
+            timestamp: getFormattedTime(),
+            fobPrice: fob,
+            profitRate: currentProfitRate,
+            totalCost: totalCost,
+            goodsCost: goodsCost,
+            domesticTotal: domesticTotal,
+            // 保留细分摘要用于显示 (可选)
+            detailSummary: `货本:¥${goodsCost.toFixed(2)} / 国内费:¥${domesticTotal.toFixed(2)}`
+        };
+        
+        quotationRecords.unshift(record); // 最新在上方
+        renderRecords();
+        return true;
+    }
+    
+    // 删除单条记录
+    function deleteRecordById(recordId) {
+        quotationRecords = quotationRecords.filter(rec => rec.id !== recordId);
+        renderRecords();
+    }
+    
+    // 清除所有记录
+    function clearAllRecords() {
+        if (quotationRecords.length > 0) {
+            if (confirm("确定要清除所有报价记录吗？")) {
+                quotationRecords = [];
+                renderRecords();
+            }
+        } else {
+            alert("暂无记录可清除");
+        }
+    }
+    
+    // 渲染右侧记录列表
+    function renderRecords() {
+        if (!recordsContainer) return;
+        if (quotationRecords.length === 0) {
+            recordsContainer.innerHTML = `<div class="empty-records">📭 暂无报价记录，点击左侧「记录本次报价」生成</div>`;
+            return;
+        }
+        
+        let html = '';
+        for (let rec of quotationRecords) {
+            // 格式化利润率显示
+            const profitDisplay = `${rec.profitRate}%`;
+            const fobFormatted = `¥ ${rec.fobPrice.toFixed(2)}`;
+            // 显示总成本及简要
+            const costInfo = `总成本: ¥${rec.totalCost.toFixed(2)}  (货物¥${rec.goodsCost.toFixed(2)} + 国内¥${rec.domesticTotal.toFixed(2)})`;
+            
+            html += `
+                <div class="record-item" data-id="${rec.id}">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div class="record-time">📅 ${rec.timestamp}</div>
+                        <button class="delete-record" data-id="${rec.id}" title="删除此条记录">🗑️</button>
+                    </div>
+                    <div class="record-main">
+                        <span class="record-fob">${fobFormatted}</span>
+                        <span class="record-profit">利润率 ${profitDisplay}</span>
+                    </div>
+                    <div class="record-detail">
+                        <span>📊 ${costInfo}</span>
+                    </div>
+                </div>
+            `;
+        }
+        recordsContainer.innerHTML = html;
+        
+        // 绑定每个删除按钮的事件 (动态元素)
+        document.querySelectorAll('.delete-record').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = parseFloat(btn.getAttribute('data-id'));
+                if (!isNaN(id)) {
+                    deleteRecordById(id);
+                }
+            });
+        });
+    }
+    
+    // 监听所有费用变动, 刷新预览
+    function bindInputEvents() {
+        const costInputs = [goodsCostInput, transportInput, portInput, customsInput, docInput, otherInput];
+        costInputs.forEach(input => {
+            input.addEventListener('input', () => {
+                refreshPreview();
+            });
+        });
+    }
+    
+    // 利润率按钮监听
+    function bindProfitButtons() {
+        profitPlusBtn.addEventListener('click', () => adjustProfitRate(1));
+        profitMinusBtn.addEventListener('click', () => adjustProfitRate(-1));
+    }
+    
+    // 初始化默认数据
+    function initDefault() {
+        // 设置初始利润率显示
+        currentProfitRate = 15;
+        refreshPreview();
+        // 清空记录数组示例，但可以提供一两条示例友好? 为了页面整洁，不提供虚假记录，但可以提示无记录。
+        quotationRecords = [];
+        renderRecords();
+        // 可选: 给出一段优雅的示例数据? 不强制，但为了演示报价记录，展示无记录即可。
+    }
+    
+    // 额外监听记录按钮
+    function bindRecordButton() {
+        quoteRecordBtn.addEventListener('click', () => {
+            recordCurrentQuote();
+        });
+        clearAllBtn.addEventListener('click', clearAllRecords);
+    }
+    
+    // 确保利润率不低于15，且刷新预览时处理极值展示
+    window.addEventListener('DOMContentLoaded', () => {
+        bindInputEvents();
+        bindProfitButtons();
+        bindRecordButton();
+        initDefault();
+        // 额外保证利润率有效性：手动刷新一次确保显示正确
+        refreshPreview();
+    });
+</script>
+</body>
+</html>
